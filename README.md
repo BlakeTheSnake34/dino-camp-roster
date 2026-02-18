@@ -1,73 +1,158 @@
-# Welcome to your Lovable project
+# Dino Camp Roster
 
-## Project info
+A full-stack app for managing campers at Dino Discovery Camp — React frontend, Express API, and PostgreSQL database.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Tech stack
 
-## How can I edit this code?
+| Layer    | Stack |
+| -------- | ----- |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui |
+| Backend  | Node.js, Express |
+| Database | PostgreSQL |
 
-There are several ways of editing your application.
+## Project structure
 
-**Use Lovable**
+```
+├── frontend/          # React app (Vite)
+│   ├── src/
+│   └── package.json
+├── backend/           # Express API
+│   ├── index.js
+│   ├── db.js
+│   └── .env           # copy from .env.example
+├── db/                # Database scripts
+│   ├── schema.sql     # Create tables
+│   ├── seed.sql       # Seed data
+│   └── migrations/
+├── package.json       # Root scripts (run both frontend + backend)
+└── README.md
+```
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Prerequisites
 
-Changes made via Lovable will be committed automatically to this repo.
+- **Node.js** 18+ and npm
+- **PostgreSQL** (local or remote instance)
+- **Bun** optional (frontend can use `npm` instead)
 
-**Use your preferred IDE**
+## Quick start
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### 1. Install dependencies
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+From the project root:
 
-Follow these steps:
+```bash
+npm install
+cd frontend && npm install && cd ..
+cd backend && npm install && cd ..
+```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+### 2. Set up the database
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Create a database named `dinocamp`, then run:
 
-# Step 3: Install the necessary dependencies.
-npm i
+```bash
+psql "postgresql://USER:PASSWORD@localhost:5432/dinocamp" -f db/schema.sql
+psql "postgresql://USER:PASSWORD@localhost:5432/dinocamp" -f db/seed.sql
+```
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+Replace `USER` and `PASSWORD` with your PostgreSQL credentials.
+
+### 3. Configure the backend
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Edit `backend/.env` and set `DATABASE_URL` for your `dinocamp` database, for example:
+
+```env
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/dinocamp
+```
+
+### 4. Run the app
+
+From the project root:
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+This starts both the frontend and backend. Then open:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- **App:** http://localhost:8080  
+- **API:** http://localhost:3001  
 
-**Use GitHub Codespaces**
+Stop both with `Ctrl+C`.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Scripts (from project root)
 
-## What technologies are used for this project?
+| Command | Description |
+| ------- | ----------- |
+| `npm run dev` | Start frontend and backend together |
+| `npm run dev:frontend` | Start only the frontend (port 8080) |
+| `npm run dev:backend` | Start only the backend (port 3001) |
+| `npm run build` | Build the frontend for production |
 
-This project is built with:
+## Backend API
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+| Method | Endpoint | Description |
+| ------ | -------- | ----------- |
+| GET | `/health` | Health check (includes DB status) |
+| GET | `/api/users` | List all users/campers |
+| PATCH | `/api/users/:id` | Update a user (`name`, `username`) |
 
-## How can I deploy this project?
+## Environment variables (backend)
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+See `backend/.env.example`. Main one:
 
-## Can I connect a custom domain to my Lovable project?
+- **`DATABASE_URL`** — PostgreSQL connection string (e.g. `postgresql://user:password@localhost:5432/dinocamp`)
 
-Yes, you can!
+Optional: `PORT` (default `3001`), `NODE_ENV`.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Database
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- **Schema:** `db/schema.sql` defines the `users` table (id, email, name, username, emoji, created_at).
+- **Seed:** `db/seed.sql` inserts four sample campers.
+- **Migrations:** `db/migrations/` for changes to existing databases.
+
+If you already had the table before `username`/`emoji` were added, run:
+
+```bash
+psql "postgresql://USER:PASSWORD@localhost:5432/dinocamp" -f db/migrations/001_add_username_emoji.sql
+```
+
+## Fix: "column username does not exist" / "Couldn't load campers"
+
+If you already created the database with an older schema, the `users` table is missing the `username` and `emoji` columns. Add them by running the migration **once** (use the same user/password you use for Postgres):
+
+```bash
+psql -U postgres -d dinocamp -f db/migrations/001_add_username_emoji.sql
+```
+
+You’ll be prompted for the postgres password. After it runs, restart the app (`npm run dev`) and refresh the browser. Campers should load and edits will save.
+
+To replace the campers in the database with the default names (Maya, Liam, Sofia, Noah) and usernames, run:
+
+```bash
+psql -U postgres -d dinocamp -f db/update-campers-to-names.sql
+```
+
+## Troubleshooting: edits not saving / "Couldn't load campers"
+
+Edits save to the **database** only when the backend is running and can connect to PostgreSQL. If the app shows "Couldn't load campers" or edits disappear after refresh, check:
+
+1. **Backend is running** — Use `npm run dev` from the project root (runs both frontend and backend), or run `npm run dev:backend` in a separate terminal.
+2. **Database exists and has the table** — Create the DB and run the schema and seed once:
+   ```bash
+   createdb dinocamp
+   psql "postgresql://USER:PASSWORD@localhost:5432/dinocamp" -f db/schema.sql
+   psql "postgresql://USER:PASSWORD@localhost:5432/dinocamp" -f db/seed.sql
+   ```
+3. **`backend/.env` has the correct `DATABASE_URL`** — Same user, password, host, and database name as in the `psql` commands above.
+4. **Backend can reach the DB** — Open http://localhost:3001/health in a browser. You should see `"database": "connected"`. If it says `"disconnected"`, the URL or Postgres is wrong.
+
+After fixing, refresh the app at http://localhost:8080; campers should load from the DB and edits will persist.
+
+## License
+
+Private project.
